@@ -206,7 +206,10 @@ Known limitations (inherent to commit–reveal, documented rather than hidden):
   so realms can void incomplete rounds (dice) or attach burnable deposits (auction); it cannot be fixed
   inside commit–reveal itself.
 * Open seats can be taken by anyone; on open polls/tables a spammer can take seats (and on dice, void a
-  table) at the cost of fees and storage deposits. Use the allowlists for anything that matters.
+  table) at the cost of fees and storage deposits. Auction seats need a refundable 0.1 GNOT deposit, so
+  squatting all 100 costs 10 GNOT of capital plus gas/storage. Use the allowlists for anything that matters.
+* A dice quitter can veto a roll after seeing it: when re-running a void table, drop the named quitters
+  from the invite list. Callers of `dice.Result` must check `Outcome.Void`.
 * Deposit sizes are public and bound bids from above; a seller can shill-bid from a second address
   (standard Vickrey caveat). One address = one voice; Sybil resistance is out of scope.
 * Countdown times are estimates (≈ 4 s/block on Onyx); deadlines are exact block heights.

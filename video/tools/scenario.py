@@ -81,8 +81,8 @@ shoot([{'url': url('auction'), 'out': '00_auction_home_empty.png', 'full': True}
 ha = call('tavern', 'auction', 'Create', 'The last cask of Dragonfire Ale',
           'Aged 300 years in the cellar of the Gnome Tavern. One cask, one winner.', 1000000, 1000000, W, W)
 hb = call('bob', 'ballot', 'NewPoll', 'What should the bard play tonight?',
-          'Ballad of the Gnome King;Drunken Sailor jig;Tavern brawl polka;Silence, please', W, W)
-hd = call('tavern', 'dice', 'NewTable', 'Friday night at the Gnome Tavern', W, W)
+          'Ballad of the Gnome King;Drunken Sailor jig;Tavern brawl polka;Silence, please', '', W, W)
+hd = call('tavern', 'dice', 'NewTable', 'Friday night at the Gnome Tavern', '', W, W)
 RA, RB, RD = f'gno.land/r/{NS}/sealwax/auction:1', f'gno.land/r/{NS}/sealwax/ballot:1', f'gno.land/r/{NS}/sealwax/dice:1'
 
 print('== sealing')
@@ -121,6 +121,8 @@ for k, v in votes.items():
 for k in ('alice', 'bob', 'tavern'):
     call(k, 'dice', 'Reveal', 1, words[k], SALT[k])
 shoot([{'url': url('dice', '1'), 'out': '31_dice_reveal.png', 'full': True}])
+call('carol', 'dice', 'Reveal', 1, words['carol'], SALT['carol'])
+shoot([{'url': url('dice', '1'), 'out': '32_dice_results.png', 'full': True}])
 
 print('== closed')
 advance_to(max(ha, hb, hd) + 2 * W)
@@ -132,7 +134,6 @@ call('alice', 'auction', 'Claim')
 call('tavern', 'auction', 'Claim')
 shoot([{'url': url('auction'), 'out': '18_auction_home_after.png', 'full': True},
        {'url': url('ballot', '1'), 'out': '21_ballot_results.png', 'full': True},
-       {'url': url('dice', '1'), 'out': '32_dice_results.png', 'full': True},
        {'url': f'{WEB}/p/{NS}/sealwax/v1', 'out': '40_package.png', 'full': True},
        {'url': f'{WEB}/p/{NS}/sealwax/v1$source&file=sealwax.gno', 'out': '41_package_source.png', 'full': False},
        {'url': url('auction') + '$help', 'out': '42_auction_help.png', 'full': True}])
