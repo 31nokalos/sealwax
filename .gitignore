@@ -1,0 +1,7 @@
+.gnohome/
+toolchain/
+video/build/
+video/*.aiff
+*.tx
+.DS_Store
+gnodev-data/
