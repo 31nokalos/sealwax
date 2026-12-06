@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;width:1920px;height:1080px;background:#f3efe6;font-family:-apple-system,"Helvetica Neue",Inter,sans-serif;color:#1c1b19;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.wrap{width:1500px}
+h1{font-size:150px;margin:0;letter-spacing:-4px}
+h2{font-size:56px;font-weight:500;margin:10px 0 40px;color:#4a463f}
+.seal{display:inline-block;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d2453b,#8e1d17);box-shadow:0 8px 24px rgba(0,0,0,.25);vertical-align:middle;margin-right:40px;position:relative}
+.seal:after{content:"S";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#f6d9cf;font:700 80px Georgia,serif}
+.pill{display:inline-block;background:#226c57;color:#fff;border-radius:40px;padding:14px 30px;font-size:34px;margin:8px 12px 8px 0}
+code,.mono{font-family:"SF Mono",Menlo,monospace}
+.term{background:#15171a;color:#d7dae0;border-radius:18px;padding:40px 50px;font:26px/1.45 "SF Mono",Menlo,monospace;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.term .g{color:#7fd88f}.term .d{color:#8b929b}.term .y{color:#e8c46a}
+.small{font-size:34px;color:#4a463f}
+</style></head><body><div class="wrap"><div><span class="seal"></span><h1 style="display:inline-block;vertical-align:middle">Sealwax</h1></div>
+<div class="term" style="font-size:32px;margin-top:40px"><span class="d">import</span> "gno.land/p/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/v1"<br><br>round, _ := sealwax.<span class="y">NewRound</span>(0, cur, "1", sealwax.Config{CommitEnd: h+300, RevealEnd: h+600})<br>round.<span class="y">Commit</span>(0, cur, seal)<br>round.<span class="y">Reveal</span>(0, cur, value, salt)</div>
+<p class="small" style="margin-top:40px">Demo realms: <b>/sealwax/auction</b> · <b>/sealwax/ballot</b> · <b>/sealwax/dice</b> &nbsp;·&nbsp; Apache-2.0</p></div></body></html>

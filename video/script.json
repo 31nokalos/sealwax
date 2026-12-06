@@ -1,0 +1,22 @@
+[
+ {"id":"01_title","text":"This is Sealwax: wax-sealed envelopes for Gno. A reusable commit-reveal package, and three realms that build on it.",
+  "shots":[{"img":"c_title.png"}]},
+ {"id":"02_problem","text":"On a public chain, the last mover wins. Whoever acts last can read every other bid, vote or move, and react to it. Commit-reveal fixes this. Everyone first publishes only a hash, a seal. After the deadline, they open it, and the realm checks it.",
+  "shots":[{"img":"c_problem.png"}]},
+ {"id":"03_package","text":"The sealwax package does this once, and carefully. A realm creates a round with block-height deadlines. Every seal is bound to the round and to the caller's address, so it can't be replayed or copied. And only the realm that created a round can ever touch it.",
+  "shots":[{"img":"41_package_source.png"}]},
+ {"id":"04_bid","text":"Here's the sealed-bid auction, running in gnoweb. Alice has sealed a bid with a five GNOT deposit. Nobody can see what she bid. Bob computes his seal, locally with one shell command, or with the on-page calculator, and sends it with his deposit.",
+  "shots":[{"img":"10_auction_commit_1bid.png","y1":900},{"img":"11_calc_filled.png"},{"img":"12_calc_result.png","y1":380}]},
+ {"id":"05_reveal","text":"When bidding closes, bidders open their seals. The realm re-hashes every opening and compares it with the seal. Carol never opens hers.",
+  "shots":[{"img":"14_auction_reveal.png","y0":420,"y1":420}]},
+ {"id":"06_settle","text":"Anyone can settle. Alice wins with three point two GNOT, but pays the second price, two point five. That's a Vickrey auction, so bidding your true value is the best strategy. Carol's deposit is burned: nobody, not even the seller, profits from a seal that's never opened. Refunds are pull payments, and the house shows that the realm stays solvent.",
+  "shots":[{"img":"16_auction_settled.png","y1":330},{"img":"18_auction_home_after.png","y0":380,"y1":380}]},
+ {"id":"07_ballot","text":"The same package powers a sealed ballot. While voting is open there is no running tally, so no bandwagon effect. When it closes, the poll tallies itself.",
+  "shots":[{"img":"20_ballot_commit.png","y1":600},{"img":"21_ballot_results.png","y0":380,"y1":380}]},
+ {"id":"08_dice","text":"And fair dice. Every player seals a secret. All secrets are mixed into one seed, and anyone can recompute every roll. If someone refuses to open, the table is void, so a quitter can veto a roll, but never pick one.",
+  "shots":[{"img":"30_dice_commit.png","y1":0},{"img":"32_dice_results.png","y0":380,"y1":520}]},
+ {"id":"09_tests","text":"Everything is tested: forty-two tests, including an attacker realm that tries to abuse a leaked round. An independent adversarial review found five issues. All are fixed and covered by tests.",
+  "shots":[{"img":"c_tests.png"}]},
+ {"id":"10_outro","text":"Sealwax. Import one package, and your realm gets sealed choices in three calls.",
+  "shots":[{"img":"c_outro.png"}]}
+]

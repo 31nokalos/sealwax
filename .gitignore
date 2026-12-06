@@ -5,3 +5,5 @@ video/*.aiff
 *.tx
 .DS_Store
 gnodev-data/
+video/demo.mp4
+video/demo.srt
