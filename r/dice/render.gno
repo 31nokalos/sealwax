@@ -55,7 +55,7 @@ func renderHome(q url.Values) string {
 	var b strings.Builder
 	b.WriteString("# 🎲 Fair Dice\n\n")
 	b.WriteString("A dice table where **nobody controls the dice** — not the host, not the validators, not the last player. ")
-	b.WriteString("Every player seals a secret; once the secrets are opened they are hashed together into one random seed, ")
+	b.WriteString("Every player seals a secret; once *all* secrets are opened they are hashed together into one random seed, ")
 	b.WriteString("and every roll is derived from that seed. Anyone can recompute every roll.\n\n")
 	b.WriteString("Powered by [sealwax](/p/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/v1) `Seed()`, `Draw()` and `Shuffle()`.\n\n")
 	b.WriteString("## Tables\n\n")
@@ -85,6 +85,7 @@ func renderHome(q url.Values) string {
 	b.WriteString("## Open a table\n\n")
 	b.WriteString("<gno-form exec=\"NewTable\">\n")
 	b.WriteString("<gno-input name=\"name\" type=\"text\" placeholder=\"Friday night at the Gnome Tavern\" />\n")
+	b.WriteString("<gno-input name=\"players\" type=\"text\" placeholder=\"Optional: invited g1... addresses, comma separated (empty = open table)\" />\n")
 	b.WriteString("<gno-input name=\"commitBlocks\" type=\"number\" placeholder=\"Joining phase in blocks\" />\n")
 	b.WriteString("<gno-input name=\"revealBlocks\" type=\"number\" placeholder=\"Reveal phase in blocks\" />\n")
 	b.WriteString("</gno-form>\n")
@@ -106,7 +107,11 @@ func renderTable(t *table) string {
 	phase := t.round.PhaseAt(h)
 	var b strings.Builder
 	b.WriteString("# 🎲 " + sanitize.InlineText(t.name) + "\n\n")
-	b.WriteString("Table #" + strconv.Itoa(t.id) + " · host " + sealview.UserLink(t.host) + " · [all tables](" + selfPath + ")\n\n")
+	kind := "open table"
+	if t.players != nil {
+		kind = "private table, " + strconv.Itoa(len(t.players)) + " invited"
+	}
+	b.WriteString("Table #" + strconv.Itoa(t.id) + " · host " + sealview.UserLink(t.host) + " · " + kind + " · [all tables](" + selfPath + ")\n\n")
 	b.WriteString(sealview.Status(t.round, h, SecsPerBlock) + "\n")
 
 	switch phase {
@@ -123,7 +128,7 @@ func renderTable(t *table) string {
 		b.WriteString("</gno-form>\n\n")
 		b.WriteString(joinForm(t.id, ""))
 	case sealwax.PhaseReveal:
-		b.WriteString("## Open your secret\n\nThe dice roll as soon as every player has opened (or when time is up).\n\n")
+		b.WriteString("## Open your secret\n\nThe dice roll as soon as every player has opened. If anyone stays silent until the deadline, the table is void — a quitter can veto a roll, but never choose one.\n\n")
 		b.WriteString("<gno-form exec=\"Reveal\">\n")
 		b.WriteString("<gno-input name=\"id\" type=\"number\" value=\"" + strconv.Itoa(t.id) + "\" readonly=\"true\" />\n")
 		b.WriteString("<gno-input name=\"words\" type=\"text\" placeholder=\"Your lucky words\" />\n")
@@ -143,7 +148,16 @@ func renderOutcome(t *table) string {
 	var b strings.Builder
 	b.WriteString("## The dice have spoken\n\n")
 	if !ok {
-		b.WriteString("_Nobody opened their secret: no roll._\n\n")
+		b.WriteString("_Nobody joined: no roll._\n\n")
+		return b.String()
+	}
+	if out.Void {
+		names := []string{}
+		for _, a := range out.Forfeited {
+			names = append(names, sealview.UserLink(a))
+		}
+		b.WriteString("> [!WARNING] Table void\n> Not every player opened their secret, so the dice were not rolled. ")
+		b.WriteString("Rolling with the remaining secrets would let a quitter choose the outcome. Did not open: " + strings.Join(names, ", ") + "\n\n")
 		return b.String()
 	}
 	b.WriteString("| Player | Dice | Total |\n|---|---|---|\n")
@@ -167,14 +181,6 @@ func renderOutcome(t *table) string {
 			names = append(names, sealview.UserLink(out.Rolls[i].Player))
 		}
 		b.WriteString(strings.Join(names, " → ") + "\n\n")
-	}
-	if len(out.Forfeited) > 0 {
-		b.WriteString("Left the table without opening their secret: ")
-		names := []string{}
-		for _, a := range out.Forfeited {
-			names = append(names, sealview.UserLink(a))
-		}
-		b.WriteString(strings.Join(names, ", ") + "\n\n")
 	}
 	b.WriteString("<details><summary>Verify the roll</summary>\n\n")
 	b.WriteString("Seed = sha256 of `sealwax/v1/seed|<round>|` followed by `<address>|<len(words)>|<words>|<len(salt)>|<salt>|` for every opened player in seat order.\n\n")

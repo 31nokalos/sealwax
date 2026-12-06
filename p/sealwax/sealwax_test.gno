@@ -350,3 +350,21 @@ func itoa(i int) string {
 	}
 	return string(b)
 }
+
+func TestComplete(cur realm, t *testing.T) {
+	r := mustRound(t, cur, "complete", 3, 3)
+	uassert.False(t, r.Complete(), "empty round is not complete")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	urequire.NoError(t, commitAs(r, cur, alice, seal(r, alice, "v", saltA)))
+	testing.SetRealm(testing.NewUserRealm(bob))
+	urequire.NoError(t, commitAs(r, cur, bob, seal(r, bob, "w", saltB)))
+	testing.SkipHeights(3)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	_, err := revealAs(r, cur, alice, "v", saltA)
+	urequire.NoError(t, err)
+	uassert.False(t, r.Complete())
+	testing.SetRealm(testing.NewUserRealm(bob))
+	_, err = revealAs(r, cur, bob, "w", saltB)
+	urequire.NoError(t, err)
+	uassert.True(t, r.Complete())
+}

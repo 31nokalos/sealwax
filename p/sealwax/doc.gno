@@ -54,10 +54,19 @@
 // seed. As long as at least one participant chose their salt honestly at
 // random and kept it secret until the commit phase ended, nobody could
 // predict the seed. Draw() and Shuffle() turn the seed into unbiased
-// numbers and permutations. Note the classic caveat: the last participant
-// to reveal can still decide *not* to reveal and so choose between two
-// outcomes; realms that need stronger guarantees should require a deposit
-// that is forfeited when a commitment is not opened (see the auction demo).
+// numbers and permutations. Note the classic caveat ("selective abort"): a
+// participant who reveals last can see the outcome and decide *not* to reveal;
+// someone controlling k seats can choose among up to 2^k - 1 outcomes that
+// way. Realms should either treat a round that is not Complete() as void
+// (reduces the attack to a visible veto; see the dice demo) or require a
+// deposit that is forfeited - not paid to an interested party - when a
+// commitment is not opened (see the auction demo).
+//
+// # Seats are first come, first served
+//
+// MaxEntries bounds the cost of a round, but it also means anyone can fill
+// the seats. Realms should gate Commit (allowlists, deposits, fees) when the
+// seats matter; the ballot demo supports an optional voter allowlist.
 //
 // # Limits
 //

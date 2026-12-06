@@ -277,6 +277,14 @@ func (r *Round) PhaseAt(h int64) Phase {
 	return PhaseClosed
 }
 
+// Complete reports whether every commitment has been opened. Realms that
+// derive randomness from Seed() should usually require it (and treat an
+// incomplete round as void): otherwise whoever controls k seats can, after
+// seeing everyone else's openings, pick which of their 2^k - 1 subsets to
+// open and so choose among many outcomes. Requiring completeness reduces
+// that to a single veto, which is visible and attributable.
+func (r *Round) Complete() bool { return r.count > 0 && r.revealed == r.count }
+
 // IsClosed reports whether results are final.
 func (r *Round) IsClosed() bool { return r.Phase() == PhaseClosed }
 

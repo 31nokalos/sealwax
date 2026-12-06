@@ -10,6 +10,7 @@ package ballot
 
 import (
 	"chain"
+	"chain/runtime/unsafe"
 	"strconv"
 	"strings"
 
@@ -31,6 +32,7 @@ type poll struct {
 	creator   address
 	question  string
 	options   []string
+	voters    map[address]bool // optional allowlist; nil = open to everyone
 	round     *sealwax.Round
 	createdAt int64
 }
@@ -41,14 +43,18 @@ var (
 )
 
 // NewPoll opens a poll. options are separated by ";" (2-8 options).
+// voters is an optional allowlist of addresses separated by commas or spaces
+// (empty = anyone may vote; seats are then first come, first served).
 // Voting (sealing) is open for commitBlocks blocks, then revealing for
 // revealBlocks blocks.
-func NewPoll(cur realm, question, options string, commitBlocks, revealBlocks int64) int {
+func NewPoll(cur realm, question, options, voters string, commitBlocks, revealBlocks int64) int {
+	rejectCoins(cur)
 	question = strings.TrimSpace(question)
 	if question == "" || len(question) > MaxQuestionLen {
 		panic("question must be 1-" + strconv.Itoa(MaxQuestionLen) + " bytes")
 	}
 	opts := parseOptions(options)
+	allow := parseVoters(voters)
 	checkWindow(commitBlocks, revealBlocks)
 
 	nextID++
@@ -69,6 +75,7 @@ func NewPoll(cur realm, question, options string, commitBlocks, revealBlocks int
 		creator:   cur.Previous().Address(),
 		question:  question,
 		options:   opts,
+		voters:    allow,
 		round:     round,
 		createdAt: h,
 	}
@@ -80,7 +87,11 @@ func NewPoll(cur realm, question, options string, commitBlocks, revealBlocks int
 // Vote seals (or re-seals) the caller's vote. seal = sha256 of
 // "sealwax/v1|<round>|<your address>|1|<option number>|<salt>" in hex.
 func Vote(cur realm, pollID int, seal string) {
+	rejectCoins(cur)
 	p := mustPoll(pollID)
+	if !p.canVote(cur.Previous().Address()) {
+		panic("not on this poll's voter list")
+	}
 	if err := p.round.Commit(0, cur, seal); err != nil {
 		panic(err)
 	}
@@ -89,6 +100,7 @@ func Vote(cur realm, pollID int, seal string) {
 
 // Reveal opens the caller's sealed vote. option is 1-based.
 func Reveal(cur realm, pollID int, option int, salt string) {
+	rejectCoins(cur)
 	p := mustPoll(pollID)
 	if option < 1 || option > len(p.options) {
 		panic("option must be between 1 and " + strconv.Itoa(len(p.options)))
@@ -96,7 +108,9 @@ func Reveal(cur realm, pollID int, option int, salt string) {
 	if _, err := p.round.Reveal(0, cur, strconv.Itoa(option), salt); err != nil {
 		panic(err)
 	}
-	chain.Emit("VoteOpened", "id", strconv.Itoa(pollID), "voter", string(cur.Previous().Address()), "option", strconv.Itoa(option))
+	// The option is deliberately not in the event (it is still visible in the
+	// transaction's arguments: opened votes are public).
+	chain.Emit("VoteOpened", "id", strconv.Itoa(pollID), "voter", string(cur.Previous().Address()))
 }
 
 // RoundID returns the sealwax round ID of a poll (needed to build a seal).
@@ -121,6 +135,38 @@ func (p *poll) tally() []int {
 		}
 	}
 	return counts
+}
+
+func (p *poll) canVote(who address) bool {
+	return p.voters == nil || p.voters[who]
+}
+
+// IsOpenPoll reports whether anyone may vote (no allowlist).
+func IsOpenPoll(pollID int) bool { return mustPoll(pollID).voters == nil }
+
+func parseVoters(s string) map[address]bool {
+	fields := strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' || r == '\n' || r == ';' })
+	if len(fields) == 0 {
+		return nil
+	}
+	if len(fields) > MaxVoters {
+		panic("at most " + strconv.Itoa(MaxVoters) + " voters")
+	}
+	m := map[address]bool{}
+	for _, f := range fields {
+		a := address(f)
+		if !a.IsValid() {
+			panic("invalid voter address: " + f)
+		}
+		m[a] = true
+	}
+	return m
+}
+
+func rejectCoins(cur realm) {
+	if cur.Previous().IsUserCall() && len(unsafe.OriginSend()) > 0 {
+		panic("this function does not accept coins")
+	}
 }
 
 func parseOptions(s string) []string {

@@ -11,8 +11,11 @@
 //   - Claim: everyone withdraws what they are owed (pull payments). Opened
 //     losing bids get their whole deposit back, the winner gets
 //     deposit - price back, the seller receives the price.
-//   - Seals that are never opened forfeit their deposit to the seller. This
-//     is what makes "seal and wait to see" strategies expensive.
+//   - Seals that are never opened forfeit their deposit, which is burned
+//     (locked in this realm forever). Nobody profits from an unopened seal:
+//     paying forfeits to the seller would let a seller place a free "ladder"
+//     of shill bids from other addresses and open only the rung just below
+//     the best honest bid; burning makes every unopened rung cost its deposit.
 package auction
 
 import (
@@ -32,6 +35,7 @@ const (
 	MaxDescLen    = 400
 	MaxWindow     = 200_000 // blocks per phase
 	MaxBidders    = 100
+	MinDeposit    = 100_000 // 0.1 GNOT floor per bid, makes filling all seats costly
 	MaxAmount     = 1_000_000_000_000_000 // 1e9 GNOT, keeps every sum far from int64 overflow
 	maxBidDigits  = 16
 	settleEventTy = "AuctionSettled"
@@ -63,11 +67,13 @@ var (
 	credits      avl.Tree // address -> int64, claimable ugnot
 	totalCredits int64    // sum of credits
 	totalLocked  int64    // sum of deposits of unsettled auctions
+	totalBurned  int64    // forfeited deposits, never withdrawable
 )
 
 // Create lists an item. reserve is the minimum price and minDeposit the
-// minimum deposit per bid (both in ugnot, minDeposit >= max(reserve, 1)).
+// minimum deposit per bid (both in ugnot, minDeposit >= max(reserve, MinDeposit)).
 func Create(cur realm, title, description string, reserve, minDeposit, commitBlocks, revealBlocks int64) int {
+	rejectCoins(cur)
 	title = strings.TrimSpace(title)
 	description = strings.TrimSpace(description)
 	if title == "" || len(title) > MaxTitleLen {
@@ -79,8 +85,8 @@ func Create(cur realm, title, description string, reserve, minDeposit, commitBlo
 	if reserve < 0 || reserve > MaxAmount {
 		panic("invalid reserve")
 	}
-	if minDeposit < 1 || minDeposit < reserve || minDeposit > MaxAmount {
-		panic("minDeposit must be >= max(reserve, 1)")
+	if minDeposit < MinDeposit || minDeposit < reserve || minDeposit > MaxAmount {
+		panic("minDeposit must be >= max(reserve, " + strconv.FormatInt(MinDeposit, 10) + ")")
 	}
 	if commitBlocks < 1 || commitBlocks > MaxWindow || revealBlocks < 1 || revealBlocks > MaxWindow {
 		panic("phase lengths must be 1-" + strconv.Itoa(MaxWindow) + " blocks")
@@ -145,6 +151,7 @@ func Bid(cur realm, id int, seal string) {
 // Reveal opens the caller's bid (in ugnot). The bid must not exceed the
 // deposit; such a seal cannot be opened and its deposit is forfeited.
 func Reveal(cur realm, id int, bid int64, salt string) {
+	rejectCoins(cur)
 	a := mustAuction(id)
 	bidder := cur.Previous().Address()
 	dep := a.depositOf(bidder)
@@ -166,6 +173,7 @@ func Reveal(cur realm, id int, bid int64, salt string) {
 // Settle computes the outcome once bidding is closed and credits everybody.
 // Anyone can call it, exactly once per auction.
 func Settle(cur realm, id int) {
+	rejectCoins(cur)
 	a := mustAuction(id)
 	if a.settled {
 		panic("already settled")
@@ -211,13 +219,15 @@ func (a *auction) settle() {
 			credit(e.Who, dep)
 		}
 	}
-	credit(a.seller, a.price+a.forfeited)
+	credit(a.seller, a.price)
+	totalBurned += a.forfeited
 	totalLocked -= a.totalDeposits
 	a.settled = true
 }
 
 // Claim withdraws everything the caller is owed, across all auctions.
 func Claim(cur realm) {
+	rejectCoins(cur)
 	who := cur.Previous().Address()
 	amt := ClaimableOf(who)
 	if amt == 0 {
@@ -243,6 +253,17 @@ func ClaimableOf(who address) int64 {
 // auctions and credits waiting to be claimed. The realm balance must always
 // be at least locked + claimable.
 func Liabilities() (locked, claimable int64) { return totalLocked, totalCredits }
+
+// Burned returns the total of forfeited deposits (held forever, owed to nobody).
+func Burned() int64 { return totalBurned }
+
+// rejectCoins refuses coins attached to calls that do not take a deposit, so
+// they cannot get stuck in the realm.
+func rejectCoins(cur realm) {
+	if cur.Previous().IsUserCall() && len(unsafe.OriginSend()) > 0 {
+		panic("this function does not accept coins")
+	}
+}
 
 // RoundID returns the sealwax round ID of an auction (needed to build a seal).
 func RoundID(id int) string { return mustAuction(id).round.ID() }

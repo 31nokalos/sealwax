@@ -94,6 +94,7 @@ func renderHome(q url.Values) string {
 	b.WriteString("<gno-form exec=\"NewPoll\">\n")
 	b.WriteString("<gno-input name=\"question\" type=\"text\" placeholder=\"What should the bard play tonight?\" />\n")
 	b.WriteString("<gno-input name=\"options\" type=\"text\" placeholder=\"Options separated by ; (e.g. Ballad;Jig;Sea shanty)\" />\n")
+	b.WriteString("<gno-input name=\"voters\" type=\"text\" placeholder=\"Optional voter allowlist: g1... addresses separated by commas (empty = anyone)\" />\n")
 	b.WriteString("<gno-input name=\"commitBlocks\" type=\"number\" placeholder=\"Sealing phase length in blocks (e.g. 900 = ~1h)\" />\n")
 	b.WriteString("<gno-input name=\"revealBlocks\" type=\"number\" placeholder=\"Reveal phase length in blocks (e.g. 900)\" />\n")
 	b.WriteString("</gno-form>\n")
@@ -115,8 +116,12 @@ func renderPoll(p *poll) string {
 	phase := p.round.PhaseAt(h)
 	var b strings.Builder
 	b.WriteString("# " + sanitize.InlineText(p.question) + "\n\n")
+	who := "open to everyone"
+	if p.voters != nil {
+		who = strconv.Itoa(len(p.voters)) + " eligible voters"
+	}
 	b.WriteString("Poll #" + strconv.Itoa(p.id) + " · opened by " + sealview.UserLink(p.creator) +
-		" at block " + strconv.FormatInt(p.createdAt, 10) + " · [all polls](" + homeLink() + ")\n\n")
+		" at block " + strconv.FormatInt(p.createdAt, 10) + " · " + who + " · [all polls](" + homeLink() + ")\n\n")
 	b.WriteString(sealview.Status(p.round, h, SecsPerBlock) + "\n")
 
 	if phase == sealwax.PhaseClosed {
@@ -144,7 +149,8 @@ func renderPoll(p *poll) string {
 		b.WriteString(voteForm(p.id, ""))
 	case sealwax.PhaseReveal:
 		b.WriteString("## Open your vote\n\n")
-		b.WriteString("Sealing is over. Publish the option number and the salt you used. Unopened votes are not counted.\n\n")
+		b.WriteString("Sealing is over. Publish the option number and the salt you used. Unopened votes are not counted. ")
+		b.WriteString("Note: an opened vote is public as soon as its transaction is in a block; this page only adds them up when the poll closes.\n\n")
 		b.WriteString("<gno-form exec=\"Reveal\">\n")
 		b.WriteString("<gno-input name=\"pollID\" type=\"number\" value=\"" + strconv.Itoa(p.id) + "\" readonly=\"true\" />\n")
 		b.WriteString("<gno-input name=\"option\" type=\"number\" placeholder=\"Option number you sealed\" />\n")

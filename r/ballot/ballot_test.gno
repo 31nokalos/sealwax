@@ -1,6 +1,7 @@
 package ballot
 
 import (
+	"chain"
 	"strings"
 	"testing"
 
@@ -30,7 +31,7 @@ func sealFor(id int, who address, option, salt string) string {
 
 func TestFullPoll(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
-	id := NewPoll(cross(cur), "What should the bard play?", "Ballad; Jig ;Sea shanty", 10, 10)
+	id := NewPoll(cross(cur), "What should the bard play?", "Ballad; Jig ;Sea shanty", "", 10, 10)
 	urequire.True(t, id > 0)
 	uassert.True(t, strings.Contains(Render(""), "What should the bard play?"))
 	uassert.True(t, strings.Contains(Render(itoa(id)), "Cast a sealed vote"))
@@ -83,7 +84,7 @@ func TestFullPoll(cur realm, t *testing.T) {
 
 func TestEarlyCloseAndTie(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(bob))
-	id := NewPoll(cross(cur), "Tie?", "A;B", 5, 100)
+	id := NewPoll(cross(cur), "Tie?", "A;B", "", 5, 100)
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Vote(cross(cur), id, sealFor(id, alice, "1", saltA))
 	testing.SetRealm(testing.NewUserRealm(bob))
@@ -101,7 +102,7 @@ func TestEarlyCloseAndTie(cur realm, t *testing.T) {
 
 func TestNoVotes(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
-	id := NewPoll(cross(cur), "Anyone?", "Yes;No", 2, 2)
+	id := NewPoll(cross(cur), "Anyone?", "Yes;No", "", 2, 2)
 	testing.SkipHeights(2)
 	counts, final := Tally(id)
 	uassert.True(t, final)
@@ -113,20 +114,20 @@ func TestNoVotes(cur realm, t *testing.T) {
 
 func TestValidation(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
-	uassert.AbortsContains(t, cur, "question", func() { NewPoll(cross(cur), "  ", "A;B", 5, 5) })
-	uassert.AbortsContains(t, cur, "options", func() { NewPoll(cross(cur), "Q", "A", 5, 5) })
-	uassert.AbortsContains(t, cur, "options", func() { NewPoll(cross(cur), "Q", "1;2;3;4;5;6;7;8;9", 5, 5) })
-	uassert.AbortsContains(t, cur, "duplicate", func() { NewPoll(cross(cur), "Q", "Yes;yes", 5, 5) })
-	uassert.AbortsContains(t, cur, "each option", func() { NewPoll(cross(cur), "Q", "A;;B", 5, 5) })
-	uassert.AbortsContains(t, cur, "phase lengths", func() { NewPoll(cross(cur), "Q", "A;B", 0, 5) })
-	uassert.AbortsContains(t, cur, "phase lengths", func() { NewPoll(cross(cur), "Q", "A;B", 5, MaxWindow+1) })
+	uassert.AbortsContains(t, cur, "question", func() { NewPoll(cross(cur), "  ", "A;B", "", 5, 5) })
+	uassert.AbortsContains(t, cur, "options", func() { NewPoll(cross(cur), "Q", "A", "", 5, 5) })
+	uassert.AbortsContains(t, cur, "options", func() { NewPoll(cross(cur), "Q", "1;2;3;4;5;6;7;8;9", "", 5, 5) })
+	uassert.AbortsContains(t, cur, "duplicate", func() { NewPoll(cross(cur), "Q", "Yes;yes", "", 5, 5) })
+	uassert.AbortsContains(t, cur, "each option", func() { NewPoll(cross(cur), "Q", "A;;B", "", 5, 5) })
+	uassert.AbortsContains(t, cur, "phase lengths", func() { NewPoll(cross(cur), "Q", "A;B", "", 0, 5) })
+	uassert.AbortsContains(t, cur, "phase lengths", func() { NewPoll(cross(cur), "Q", "A;B", "", 5, MaxWindow+1) })
 	uassert.AbortsWithMessage(t, cur, "poll not found", func() { Vote(cross(cur), 9999, sealFor(1, alice, "1", saltA)) })
 	uassert.AbortsWithMessage(t, cur, sealwax.ErrInvalidSeal.Error(), func() { Vote(cross(cur), 1, "nope") })
 }
 
 func TestRenderEscapesUserInput(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
-	id := NewPoll(cross(cur), "[click](javascript:alert(1)) <gno-form>", "a|b;**c**", 5, 5)
+	id := NewPoll(cross(cur), "[click](javascript:alert(1)) <gno-form>", "a|b;**c**", "", 5, 5)
 	page := Render(itoa(id))
 	uassert.False(t, strings.Contains(page, "[click](javascript"), page)
 	uassert.False(t, strings.Contains(page, "# <gno-form>"))
@@ -136,7 +137,7 @@ func TestRenderEscapesUserInput(cur realm, t *testing.T) {
 
 func TestSealCalculatorPage(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
-	id := NewPoll(cross(cur), "Calc", "A;B", 5, 5)
+	id := NewPoll(cross(cur), "Calc", "A;B", "", 5, 5)
 	page := Render(itoa(id) + "/seal?addr=" + string(alice) + "&option=2&salt=" + saltA)
 	uassert.True(t, strings.Contains(page, sealFor(id, alice, "2", saltA)), page)
 	bad := Render(itoa(id) + "/seal?addr=" + string(alice) + "&option=2&salt=short")
@@ -155,4 +156,25 @@ func itoa(i int) string {
 		i /= 10
 	}
 	return s
+}
+
+func TestAllowlist(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(alice))
+	id := NewPoll(cross(cur), "Members only", "A;B", string(alice)+", "+string(bob), 5, 5)
+	uassert.False(t, IsOpenPoll(id))
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Vote(cross(cur), id, sealFor(id, bob, "1", saltB))
+	testing.SetRealm(testing.NewUserRealm(carol))
+	uassert.AbortsWithMessage(t, cur, "not on this poll's voter list", func() { Vote(cross(cur), id, sealFor(id, carol, "1", saltC)) })
+	uassert.True(t, strings.Contains(Render(itoa(id)), "2 eligible voters"))
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.AbortsContains(t, cur, "invalid voter address", func() { NewPoll(cross(cur), "Q", "A;B", "g1notanaddress", 5, 5) })
+	uassert.True(t, IsOpenPoll(NewPoll(cross(cur), "Q", "A;B", "  ", 5, 5)))
+}
+
+func TestRejectsStrayCoins(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(alice))
+	testing.SetOriginSend(chain.Coins{{Denom: "ugnot", Amount: 1}})
+	uassert.AbortsWithMessage(t, cur, "this function does not accept coins", func() { NewPoll(cross(cur), "Q", "A;B", "", 5, 5) })
+	testing.SetOriginSend(nil)
 }

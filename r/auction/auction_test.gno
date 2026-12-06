@@ -108,16 +108,17 @@ func TestVickreyAuction(cur realm, t *testing.T) {
 	uassert.Equal(t, int64(2_000_000), ClaimableOf(bob))
 	uassert.Equal(t, int64(0), ClaimableOf(carol))
 	uassert.Equal(t, int64(0), ClaimableOf(dave))
-	uassert.Equal(t, int64(7_500_000), ClaimableOf(seller)) // 2M price + 4M + 1.5M forfeited
+	uassert.Equal(t, int64(2_000_000), ClaimableOf(seller)) // only the price: forfeits are burned
+	uassert.Equal(t, int64(5_500_000), Burned())          // 4M + 1.5M from unopened seals
 	locked, claimable := Liabilities()
 	uassert.Equal(t, int64(0), locked)
-	uassert.Equal(t, int64(12_500_000), claimable)
+	uassert.Equal(t, int64(7_000_000), claimable)
 	checkSolvency(t, base)
 
 	page = Render(strconv.Itoa(id))
 	uassert.True(t, strings.Contains(page, "Sold to"), page)
 	uassert.True(t, strings.Contains(page, "pays **2 GNOT**"), page)
-	uassert.True(t, strings.Contains(page, "forfeited 4 GNOT"), page)
+	uassert.True(t, strings.Contains(page, "burned 4 GNOT"), page)
 
 	// Pull payments.
 	before := balance(alice)
@@ -138,24 +139,24 @@ func TestVickreyAuction(cur realm, t *testing.T) {
 func TestTieGoesToEarliestSeal(cur realm, t *testing.T) {
 	base := solvencyBase()
 	testing.SetRealm(testing.NewUserRealm(seller))
-	id := Create(cross(cur), "Tie", "", 0, 1, 5, 5)
+	id := Create(cross(cur), "Tie", "", 0, 100_000, 5, 5)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	deposit(700)
-	Bid(cross(cur), id, sealBid(id, bob, 500, saltB))
+	deposit(700_000)
+	Bid(cross(cur), id, sealBid(id, bob, 500_000, saltB))
 	testing.SetRealm(testing.NewUserRealm(alice))
-	deposit(500)
-	Bid(cross(cur), id, sealBid(id, alice, 500, saltA))
+	deposit(500_000)
+	Bid(cross(cur), id, sealBid(id, alice, 500_000, saltA))
 	testing.SkipHeights(5)
 	testing.SetRealm(testing.NewUserRealm(alice))
-	Reveal(cross(cur), id, 500, saltA)
+	Reveal(cross(cur), id, 500_000, saltA)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	Reveal(cross(cur), id, 500, saltB)
+	Reveal(cross(cur), id, 500_000, saltB)
 	// All revealed: closed early, no need to wait.
 	Settle(cross(cur), id)
 	a := mustAuction(id)
 	uassert.Equal(t, bob, a.winner)
-	uassert.Equal(t, int64(500), a.price)
-	uassert.Equal(t, int64(200), ClaimableOf(bob)-0)
+	uassert.Equal(t, int64(500_000), a.price)
+	uassert.Equal(t, int64(200_000), ClaimableOf(bob))
 	checkSolvency(t, base)
 }
 
@@ -163,39 +164,39 @@ func TestReserveAndSingleBidder(cur realm, t *testing.T) {
 	base := solvencyBase()
 	// Single bidder above reserve pays the reserve.
 	testing.SetRealm(testing.NewUserRealm(seller))
-	id := Create(cross(cur), "Single", "", 1_000, 1_000, 5, 5)
+	id := Create(cross(cur), "Single", "", 1_000_000, 1_000_000, 5, 5)
 	testing.SetRealm(testing.NewUserRealm(carol))
-	deposit(9_000)
-	Bid(cross(cur), id, sealBid(id, carol, 8_000, saltC))
+	deposit(9_000_000)
+	Bid(cross(cur), id, sealBid(id, carol, 8_000_000, saltC))
 	testing.SkipHeights(5)
 	testing.SetRealm(testing.NewUserRealm(carol))
-	Reveal(cross(cur), id, 8_000, saltC)
+	Reveal(cross(cur), id, 8_000_000, saltC)
 	Settle(cross(cur), id)
 	a := mustAuction(id)
 	uassert.Equal(t, carol, a.winner)
-	uassert.Equal(t, int64(1_000), a.price)
+	uassert.Equal(t, int64(1_000_000), a.price)
 
 	// Bids below the reserve: no sale, full refunds.
 	testing.SetRealm(testing.NewUserRealm(seller))
-	id2 := Create(cross(cur), "Pricey", "", 10_000, 10_000, 5, 5)
+	id2 := Create(cross(cur), "Pricey", "", 10_000_000, 10_000_000, 5, 5)
 	testing.SetRealm(testing.NewUserRealm(dave))
-	deposit(10_000)
-	Bid(cross(cur), id2, sealBid(id2, dave, 9_999, saltD))
+	deposit(10_000_000)
+	Bid(cross(cur), id2, sealBid(id2, dave, 9_999_999, saltD))
 	testing.SkipHeights(5)
 	testing.SetRealm(testing.NewUserRealm(dave))
-	Reveal(cross(cur), id2, 9_999, saltD)
+	Reveal(cross(cur), id2, 9_999_999, saltD)
 	before := ClaimableOf(dave)
 	Settle(cross(cur), id2)
 	a2 := mustAuction(id2)
 	uassert.Equal(t, address(""), a2.winner)
-	uassert.Equal(t, before+10_000, ClaimableOf(dave))
+	uassert.Equal(t, before+10_000_000, ClaimableOf(dave))
 	uassert.True(t, strings.Contains(Render(strconv.Itoa(id2)), "No winner"))
 	checkSolvency(t, base)
 }
 
 func TestNoBids(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(seller))
-	id := Create(cross(cur), "Nobody", "", 0, 1, 2, 2)
+	id := Create(cross(cur), "Nobody", "", 0, 100_000, 2, 2)
 	testing.SkipHeights(2)
 	before := ClaimableOf(seller)
 	Settle(cross(cur), id)
@@ -205,22 +206,22 @@ func TestNoBids(cur realm, t *testing.T) {
 func TestBidGuards(cur realm, t *testing.T) {
 	base := solvencyBase()
 	testing.SetRealm(testing.NewUserRealm(seller))
-	id := Create(cross(cur), "Guards", "", 100, 200, 5, 5)
+	id := Create(cross(cur), "Guards", "", 100_000, 200_000, 5, 5)
 
 	testing.SetRealm(testing.NewUserRealm(seller))
-	deposit(500)
+	deposit(500_000)
 	uassert.AbortsWithMessage(t, cur, "the seller cannot bid", func() { Bid(cross(cur), id, sealBid(id, seller, 100, saltA)) })
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	deposit(199)
+	deposit(199_999)
 	uassert.AbortsContains(t, cur, "deposit must be between", func() { Bid(cross(cur), id, sealBid(id, alice, 100, saltA)) })
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	testing.SetOriginSend(chain.Coins{{Denom: "uatom", Amount: 500}})
+	testing.SetOriginSend(chain.Coins{{Denom: "uatom", Amount: 500_000}})
 	uassert.AbortsContains(t, cur, "send exactly one coin", func() { Bid(cross(cur), id, sealBid(id, alice, 100, saltA)) })
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	testing.SetOriginSend(chain.Coins{{Denom: Denom, Amount: 500}, {Denom: "uatom", Amount: 1}})
+	testing.SetOriginSend(chain.Coins{{Denom: Denom, Amount: 500_000}, {Denom: "uatom", Amount: 1}})
 	uassert.AbortsContains(t, cur, "send exactly one coin", func() { Bid(cross(cur), id, sealBid(id, alice, 100, saltA)) })
 
 	testing.SetRealm(testing.NewUserRealm(alice))
@@ -229,26 +230,26 @@ func TestBidGuards(cur realm, t *testing.T) {
 
 	// A code realm in between (or maketx run) cannot use a phantom OriginSend.
 	testing.SetRealm(testing.NewCodeRealm("gno.land/r/evil/middleman"))
-	testing.SetOriginSend(chain.Coins{{Denom: Denom, Amount: 500}})
+	testing.SetOriginSend(chain.Coins{{Denom: Denom, Amount: 500_000}})
 	uassert.AbortsContains(t, cur, "bids must be sent directly", func() { Bid(cross(cur), id, sealBid(id, alice, 100, saltA)) })
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	deposit(500)
+	deposit(500_000)
 	uassert.AbortsWithMessage(t, cur, sealwax.ErrInvalidSeal.Error(), func() { Bid(cross(cur), id, "zz") })
 	testing.SetRealm(testing.NewUserRealm(alice))
 	uassert.AbortsWithMessage(t, cur, "auction not found", func() { Bid(cross(cur), 9999, sealBid(id, alice, 100, saltA)) })
 
 	// Reveal guards.
 	testing.SetRealm(testing.NewUserRealm(alice))
-	deposit(500)
-	Bid(cross(cur), id, sealBid(id, alice, 300, saltA))
+	deposit(500_000)
+	Bid(cross(cur), id, sealBid(id, alice, 300_000, saltA))
 	testing.SkipHeights(5)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	uassert.AbortsWithMessage(t, cur, sealwax.ErrNoCommitment.Error(), func() { Reveal(cross(cur), id, 300, saltB) })
+	uassert.AbortsWithMessage(t, cur, sealwax.ErrNoCommitment.Error(), func() { Reveal(cross(cur), id, 300_000, saltB) })
 	testing.SetRealm(testing.NewUserRealm(alice))
 	uassert.AbortsContains(t, cur, "positive", func() { Reveal(cross(cur), id, 0, saltA) })
-	uassert.AbortsWithMessage(t, cur, sealwax.ErrSealMismatch.Error(), func() { Reveal(cross(cur), id, 301, saltA) })
-	Reveal(cross(cur), id, 300, saltA)
+	uassert.AbortsWithMessage(t, cur, sealwax.ErrSealMismatch.Error(), func() { Reveal(cross(cur), id, 300_001, saltA) })
+	Reveal(cross(cur), id, 300_000, saltA)
 	checkSolvency(t, base)
 }
 
@@ -257,15 +258,16 @@ func TestCreateValidation(cur realm, t *testing.T) {
 	uassert.AbortsContains(t, cur, "title", func() { Create(cross(cur), " ", "", 0, 1, 5, 5) })
 	uassert.AbortsContains(t, cur, "description", func() { Create(cross(cur), "T", strings.Repeat("x", MaxDescLen+1), 0, 1, 5, 5) })
 	uassert.AbortsContains(t, cur, "invalid reserve", func() { Create(cross(cur), "T", "", -1, 1, 5, 5) })
-	uassert.AbortsContains(t, cur, "minDeposit", func() { Create(cross(cur), "T", "", 10, 5, 5, 5) })
+	uassert.AbortsContains(t, cur, "minDeposit", func() { Create(cross(cur), "T", "", 200_000, 150_000, 5, 5) })
+	uassert.AbortsContains(t, cur, "minDeposit", func() { Create(cross(cur), "T", "", 0, MinDeposit-1, 5, 5) })
 	uassert.AbortsContains(t, cur, "minDeposit", func() { Create(cross(cur), "T", "", 0, 0, 5, 5) })
-	uassert.AbortsContains(t, cur, "phase lengths", func() { Create(cross(cur), "T", "", 0, 1, 0, 5) })
-	uassert.AbortsContains(t, cur, "phase lengths", func() { Create(cross(cur), "T", "", 0, 1, 5, MaxWindow+1) })
+	uassert.AbortsContains(t, cur, "phase lengths", func() { Create(cross(cur), "T", "", 0, MinDeposit, 0, 5) })
+	uassert.AbortsContains(t, cur, "phase lengths", func() { Create(cross(cur), "T", "", 0, MinDeposit, 5, MaxWindow+1) })
 }
 
 func TestRenderPages(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(seller))
-	id := Create(cross(cur), "Render <b>me</b> [x](y)", "desc", 0, 1, 5, 5)
+	id := Create(cross(cur), "Render <b>me</b> [x](y)", "desc", 0, MinDeposit, 5, 5)
 	home := Render("")
 	uassert.True(t, strings.Contains(home, "Sealed-Bid Auction House"))
 	uassert.True(t, strings.Contains(home, "Solvency"))
@@ -274,4 +276,59 @@ func TestRenderPages(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(calc, sealBid(id, alice, 42, saltA)), calc)
 	uassert.True(t, strings.Contains(Render("claim?addr="+string(alice)), "can claim"))
 	uassert.True(t, strings.Contains(Render("abc"), "404"))
+}
+
+// Reviewer finding H1: a seller laddering shill bids from other addresses and
+// opening only the rung just below the best honest bid must lose money,
+// because unopened rungs are burned instead of paid to the seller.
+func TestShillLadderIsCostly(cur realm, t *testing.T) {
+	base := solvencyBase()
+	s1, s2, s3 := testutils.TestAddress("shill1"), testutils.TestAddress("shill2"), testutils.TestAddress("shill3")
+	testing.SetRealm(testing.NewUserRealm(seller))
+	id := Create(cross(cur), "Shill target", "", 0, MinDeposit, 5, 5)
+	before := ClaimableOf(seller)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	deposit(10_000_000)
+	Bid(cross(cur), id, sealBid(id, alice, 10_000_000, saltA))
+	testing.SetRealm(testing.NewUserRealm(bob))
+	deposit(2_000_000)
+	Bid(cross(cur), id, sealBid(id, bob, 2_000_000, saltB))
+	testing.SetRealm(testing.NewUserRealm(s1))
+	deposit(4_000_000)
+	Bid(cross(cur), id, sealBid(id, s1, 4_000_000, saltC))
+	testing.SetRealm(testing.NewUserRealm(s2))
+	deposit(7_000_000)
+	Bid(cross(cur), id, sealBid(id, s2, 7_000_000, saltC))
+	testing.SetRealm(testing.NewUserRealm(s3))
+	deposit(9_500_000)
+	Bid(cross(cur), id, sealBid(id, s3, 9_500_000, saltC))
+	testing.SkipHeights(5)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Reveal(cross(cur), id, 10_000_000, saltA)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Reveal(cross(cur), id, 2_000_000, saltB)
+	testing.SetRealm(testing.NewUserRealm(s3))
+	Reveal(cross(cur), id, 9_500_000, saltC) // only the best rung is opened
+	testing.SkipHeights(5)
+	Settle(cross(cur), id)
+
+	a := mustAuction(id)
+	uassert.Equal(t, alice, a.winner)
+	uassert.Equal(t, int64(9_500_000), a.price) // the shill did raise the price...
+	sellerSide := (ClaimableOf(seller) - before) + ClaimableOf(s3) - (4_000_000 + 7_000_000 + 9_500_000)
+	honest := int64(2_000_000) // what the seller would have earned without shilling
+	uassert.True(t, sellerSide < honest, "shilling must not pay off") // ...but cost more than it gained
+	uassert.Equal(t, int64(11_000_000), a.forfeited)
+	checkSolvency(t, base)
+}
+
+// Reviewer finding L2: coins attached to calls that take no deposit are refused.
+func TestRejectsStrayCoins(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(seller))
+	testing.SetOriginSend(chain.Coins{{Denom: Denom, Amount: 5}})
+	uassert.AbortsWithMessage(t, cur, "this function does not accept coins", func() { Create(cross(cur), "T", "", 0, MinDeposit, 5, 5) })
+	uassert.AbortsWithMessage(t, cur, "this function does not accept coins", func() { Claim(cross(cur)) })
+	uassert.AbortsWithMessage(t, cur, "this function does not accept coins", func() { Settle(cross(cur), 1) })
+	uassert.AbortsWithMessage(t, cur, "this function does not accept coins", func() { Reveal(cross(cur), 1, 1, saltA) })
+	testing.SetOriginSend(nil)
 }

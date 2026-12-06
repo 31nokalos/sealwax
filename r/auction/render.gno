@@ -64,7 +64,7 @@ func renderHome(q url.Values) string {
 	b.WriteString("Nobody can see or react to other bids, so the best strategy is simply to bid what the item is worth to you: ")
 	b.WriteString("the winner pays the **second-highest** bid (a Vickrey auction).\n\n")
 	b.WriteString("<gno-columns>\n### 1 · Seal\nSend a deposit (≥ your bid) and the hash of your bid.\n<gno-columns-sep />\n")
-	b.WriteString("### 2 · Reveal\nOpen your bid. Unopened seals forfeit their deposit.\n<gno-columns-sep />\n")
+	b.WriteString("### 2 · Reveal\nOpen your bid. Unopened seals burn their deposit.\n<gno-columns-sep />\n")
 	b.WriteString("### 3 · Settle & claim\nHighest bid wins, pays the 2nd price. Everyone withdraws the rest.\n</gno-columns>\n\n")
 
 	b.WriteString("## Auctions\n\n")
@@ -94,7 +94,7 @@ func renderHome(q url.Values) string {
 	locked, claimable := Liabilities()
 	bal := banker.NewReadonlyBanker().GetCoin(selfAddr, Denom)
 	b.WriteString("**Solvency:** realm holds " + sealview.GNOT(bal) + " · locked deposits " + sealview.GNOT(locked) +
-		" · claimable " + sealview.GNOT(claimable) + "\n\n")
+		" · claimable " + sealview.GNOT(claimable) + " · burned " + sealview.GNOT(Burned()) + "\n\n")
 
 	b.WriteString("## Claim your refunds & proceeds\n\n")
 	b.WriteString("<gno-form path=\"claim\">\n<gno-input name=\"addr\" type=\"text\" placeholder=\"Check an address g1...\" />\n</gno-form>\n\n")
@@ -154,7 +154,7 @@ func renderAuction(a *auction) string {
 		b.WriteString(a.bidCommand("<SEAL>"))
 	case phase == sealwax.PhaseReveal:
 		b.WriteString("## Open your bid\n\n")
-		b.WriteString("Bidding is closed. Publish your bid (ugnot) and salt. Seals not opened in time forfeit their deposit to the seller.\n\n")
+		b.WriteString("Bidding is closed. Publish your bid (ugnot) and salt. Seals not opened in time lose their deposit: it is burned, nobody profits from it.\n\n")
 		b.WriteString("<gno-form exec=\"Reveal\">\n")
 		b.WriteString("<gno-input name=\"id\" type=\"number\" value=\"" + strconv.Itoa(a.id) + "\" readonly=\"true\" />\n")
 		b.WriteString("<gno-input name=\"bid\" type=\"number\" placeholder=\"Your bid in ugnot\" />\n")
@@ -199,7 +199,7 @@ func (a *auction) renderOutcome() string {
 			"** (second-highest bid or reserve)\n\n")
 	}
 	if a.forfeited > 0 {
-		b.WriteString("Forfeited deposits from unopened seals: " + sealview.GNOT(a.forfeited) + " (to the seller).\n\n")
+		b.WriteString("Deposits of unopened seals burned: " + sealview.GNOT(a.forfeited) + " (locked forever, so nobody profits from a seal that is never opened).\n\n")
 	}
 	b.WriteString("Withdraw with **Claim** on the [auction house page](" + selfPath + ").\n\n")
 	return b.String()
@@ -227,7 +227,7 @@ func (a *auction) bidsTable(h int64) string {
 		if a.settled {
 			switch {
 			case !e.Revealed:
-				outcome = "forfeited " + sealview.GNOT(dep)
+				outcome = "🔥 burned " + sealview.GNOT(dep)
 			case e.Who == a.winner:
 				outcome = "🏆 wins, refund " + sealview.GNOT(dep-a.price)
 			default:
