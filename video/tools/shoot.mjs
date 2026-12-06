@@ -2,7 +2,8 @@
 // jobs: [{url, out, full?:bool, width?:1920, height?:1080, scale?:1, actions?:[{type:'fill',sel,value}|{type:'click',sel}|{type:'wait',ms}]}]
 // Connects to the shared browser via CDP, opens its OWN context/pages and closes them.
 import { createRequire } from 'module';
-const require = createRequire('/Users/godmode/.godmode/agents/godmode/workspace/codegeist/tools/');
+// playwright-core is resolved from PLAYWRIGHT_DIR (any folder with node_modules/playwright-core).
+const require = createRequire((process.env.PLAYWRIGHT_DIR || '/Users/godmode/.godmode/agents/godmode/workspace/codegeist/tools') + '/');
 const { chromium } = require('playwright-core');
 import fs from 'fs';
 const jobs = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
