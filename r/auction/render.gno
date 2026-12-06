@@ -183,7 +183,7 @@ func (a *auction) bidCommand(seal string) string {
 	return "```sh\ngnokey maketx call -pkgpath \"gno.land" + selfPath + "\" -func Bid \\\n" +
 		"  -args " + strconv.Itoa(a.id) + " -args " + seal + " \\\n" +
 		"  -send " + strconv.FormatInt(a.minDeposit, 10) + Denom + " \\\n" +
-		"  -gas-fee 1000000ugnot -gas-wanted 20000000 -broadcast \\\n" +
+		"  -gas-fee 50000ugnot -gas-wanted 30000000 -broadcast \\\n" +
 		"  -chainid " + runtime.ChainID() + " -remote <RPC> <your-key>\n```\n\n" +
 		"_Increase `-send` to deposit more than the minimum._\n\n"
 }
