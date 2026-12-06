@@ -197,7 +197,7 @@ func renderResults(p *poll) string {
 		return b.String()
 	}
 	winners := []string{}
-	b.WriteString("| Option | Votes | |\n|---|---|---|\n")
+	b.WriteString("| Option | Votes | Share |\n|---|---|---|\n")
 	for i, o := range p.options {
 		c := counts[i]
 		mark := ""

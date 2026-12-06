@@ -103,7 +103,7 @@ func Status(r *sealwax.Round, height, secsPerBlock int64) string {
 	p := r.PhaseAt(height)
 	var b strings.Builder
 	b.WriteString(Timeline(p) + "\n\n")
-	b.WriteString("| | |\n|---|---|\n")
+	b.WriteString("| Round | Status |\n|---|---|\n")
 	switch p {
 	case sealwax.PhaseCommit:
 		b.WriteString("| Sealing closes | block " + i64(cfg.CommitEnd) + " — in " + Countdown(cfg.CommitEnd-height, secsPerBlock) + " |\n")
@@ -184,7 +184,7 @@ func SealHelper(roundID string, who address, value, salt string) string {
 		b.WriteString("The salt must be 16–128 characters of `0-9 A-Z a-z - _` — e.g. the output of `openssl rand -hex 16`.\n")
 	default:
 		c := sealwax.Commitment(roundID, who, value, salt)
-		b.WriteString("| | |\n|---|---|\n")
+		b.WriteString("| Seal input | Value |\n|---|---|\n")
 		b.WriteString("| Round | `" + roundID + "` |\n")
 		b.WriteString("| Address | `" + string(who) + "` |\n")
 		b.WriteString("| Value | " + sanitize.TableCell(value) + " |\n")
