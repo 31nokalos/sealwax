@@ -7,3 +7,4 @@ video/*.aiff
 gnodev-data/
 video/demo.mp4
 video/demo.srt
+.demo/

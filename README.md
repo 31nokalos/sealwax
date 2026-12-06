@@ -17,12 +17,12 @@ easy to get subtly wrong. Sealwax packages it as a building block.
 | 🗳️ **ballot** | `gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/ballot` | Sealed polls: no running tally, no bandwagon, re-seal until the deadline |
 | 🎲 **dice** | `gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/dice` | Fair dice table: every player contributes entropy, nobody controls the roll |
 
-> **Deployment status:** the paths above are final, but the packages are not on Onyx yet — the deployer
-> account needs testnet GNOT from the faucet first (hCaptcha). After funding, `scripts/deploy.sh` deploys
-> everything in one command (rehearsed against a fresh gnodev node). Live links:
+> **Live on the Onyx testnet (onyx-1)** since 6 Dec 2026, deployed with gnokey v1.8.1:
 > [auction](https://onyx.testnets.gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/auction) ·
-> [ballot](https://onyx.testnets.gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/ballot) ·
-> [dice](https://onyx.testnets.gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/dice).
+> [ballot](https://onyx.testnets.gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/ballot) (with an open judges' poll) ·
+> [dice](https://onyx.testnets.gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/dice) ·
+> [sealwax package](https://onyx.testnets.gno.land/p/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/v1) ·
+> [sealview package](https://onyx.testnets.gno.land/p/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealview/v1).
 
 ---
 

@@ -1,7 +1,5 @@
 # Submission draft — Gnome Tavern (DoraHacks)
 
-> Draft for the owner. Nothing has been submitted. Fill the TODO links after the repo is made public,
-> the packages are deployed on Onyx and the video is uploaded.
 
 **Project name:** Sealwax
 
@@ -27,9 +25,9 @@ documented seal format with a shell one-liner (`scripts/seal.sh`) and a fixed te
 needs simultaneous moves (games, auctions, voting, raffles, RNG) can build on it.
 
 **Links:**
-- Repository: TODO (currently private: `github.com/31nokalos/sealwax`)
-- Package: `gno.land/p/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/v1` — TODO confirm live on Onyx
-- Realms: https://onyx.testnets.gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/auction · `/ballot` · `/dice` — TODO confirm live
+- Repository: https://github.com/31nokalos/sealwax
+- Package: `gno.land/p/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/v1`
+- Realms: https://onyx.testnets.gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/auction · `/ballot` · `/dice`
 - Demo video: TODO (local draft: `video/demo.mp4`)
 
 **Team:** Julian Boeer (GitHub `31nokalos`)
