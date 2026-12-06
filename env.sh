@@ -7,6 +7,6 @@ export GOMODCACHE="$GOPATH/pkg/mod"
 export GOTOOLCHAIN=local
 export GNOROOT="$GT_ROOT/toolchain/gno-src"
 export GNOHOME="$GT_ROOT/.gnohome"
-export PATH="$GT_ROOT/toolchain/bin:$GOROOT/bin:$GOPATH/bin:$PATH"
+export PATH="$GT_ROOT/toolchain/bin-v181:$GT_ROOT/toolchain/bin:$GOROOT/bin:$GOPATH/bin:$PATH"
 export GNO_CHAIN_ID="onyx-1"
 export GNO_REMOTE="https://rpc.onyx.testnets.gno.land:443"
