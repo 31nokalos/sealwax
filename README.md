@@ -17,6 +17,8 @@ easy to get subtly wrong. Sealwax packages it as a building block.
 | 🗳️ **ballot** | `gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/ballot` | Sealed polls: no running tally, no bandwagon, re-seal until the deadline |
 | 🎲 **dice** | `gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/dice` | Fair dice table: every player contributes entropy, nobody controls the roll |
 
+> 🎬 **Demo video (2:13):** https://sealwax-demo.zuhause-server.workers.dev
+>
 > **Live on the Onyx testnet (onyx-1)** since 6 Dec 2026, deployed with gnokey v1.8.1:
 > [auction](https://onyx.testnets.gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/auction) ·
 > [ballot](https://onyx.testnets.gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/ballot) (with an open judges' poll) ·

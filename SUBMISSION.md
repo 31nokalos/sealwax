@@ -28,6 +28,6 @@ needs simultaneous moves (games, auctions, voting, raffles, RNG) can build on it
 - Repository: https://github.com/31nokalos/sealwax
 - Package: `gno.land/p/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/v1`
 - Realms: https://onyx.testnets.gno.land/r/g1d26su85r8rxtr4lwjz4vlecektqqknlet2ez60/sealwax/auction · `/ballot` · `/dice`
-- Demo video: TODO (local draft: `video/demo.mp4`)
+- Demo video (2:13): https://sealwax-demo.zuhause-server.workers.dev (also attached to the v1.0.0 GitHub release)
 
 **Team:** Julian Boeer (GitHub `31nokalos`)

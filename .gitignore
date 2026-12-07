@@ -8,3 +8,4 @@ gnodev-data/
 video/demo.mp4
 video/demo.srt
 .demo/
+video-site/public/*.mp4
